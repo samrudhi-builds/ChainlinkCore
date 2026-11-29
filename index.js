@@ -1,55 +1,81 @@
-import crypto, { createHash } from 'crypto'
+import { createHash } from "node:crypto";
 
-class Block{
-    constructor(timestamp, index, data, previousHash = '' ){
-        this.timestamp = timestamp;
-        this.index = index;
-        this.data = data;
-        this.previousHash = previousHash;
-        this.hash = this.createHash();
-        this.next = null;
+export class Block {
+  constructor(index, timestamp, data, previousHash = "0") {
+    const serializedData = JSON.stringify(data);
+    if (serializedData === undefined) {
+      throw new TypeError("Block data must be JSON-serializable.");
     }
 
-    createHash() {
-        return createHash('sha256').update(this.index + this.timestamp + this.previousHash + JSON.stringify(this.data)).digest('hex');
-    }
+    this.index = index;
+    this.timestamp = timestamp;
+    this.data = JSON.parse(serializedData);
+    this.previousHash = previousHash;
+    this.hash = this.createHash();
+    this.next = null;
+  }
+
+  createHash() {
+    const contents = JSON.stringify([
+      this.index,
+      this.timestamp,
+      this.previousHash,
+      this.data,
+    ]);
+    return createHash("sha256").update(contents).digest("hex");
+  }
 }
 
-// let block = new Block(0, Date.now(), "Genesis Block", '0')
-// let block2 = new Block(1, Date.now(), "Genesis Block", '1')
+export class Blockchain {
+  constructor(timestamp = Date.now()) {
+    this.head = new Block(0, timestamp, "Genesis Block");
+    this.tail = this.head;
+  }
 
-// console.log(block);
-// console.log(block2);
+  addBlock(data, timestamp = Date.now()) {
+    const block = new Block(this.tail.index + 1, timestamp, data, this.tail.hash);
+    this.tail.next = block;
+    this.tail = block;
+    return block;
+  }
 
-class Blockchain {
-    constructor() {
-        const genesisBlock = this.createGenesisBlock();
-        this.head = genesisBlock;
-        this.tail = genesisBlock;
-    }
+  isChainValid() {
+    let index = 0;
+    let previousHash = "0";
+    let lastBlock = null;
 
-    createGenesisBlock() {
-        return new Block(0, Date.now(), 'Genesis Block', '0');
-    }
-
-    addBlock(newBlock) {
-        newBlock.previousHash = this.tail.hash;
-        newBlock.hash = newBlock.createHash();
-        this.tail.next = newBlock;
-        this.tail = newBlock;
-    }
-
-    printChain() {
-        let currentBlock = this.head;
-        while(currentBlock != null) {
-            console.log(`Block ${currentBlock.index}: ${currentBlock.hash}`);
-            currentBlock = currentBlock.next;
+    try {
+      for (let block = this.head; block !== null; block = block.next) {
+        if (!(block instanceof Block) ||
+            block.index !== index ||
+            block.previousHash !== previousHash ||
+            block.hash !== block.createHash()) {
+          return false;
         }
+
+        lastBlock = block;
+        previousHash = block.hash;
+        index++;
+      }
+    } catch (error) {
+      if (error instanceof TypeError) return false;
+      throw error;
     }
+
+    return lastBlock !== null && lastBlock === this.tail;
+  }
+
+  printChain() {
+    for (let block = this.head; block !== null; block = block.next) {
+      console.log("Block " + block.index + ": " + block.hash);
+    }
+  }
 }
 
-let blockchain = new Blockchain();
-blockchain.addBlock(new Block(1, Date.now(), { amount: 4}));
-blockchain.addBlock(new Block(2, Date.now(), { amount: 10}));
-
-blockchain.printChain();
+if (import.meta.main) {
+  const blockchain = new Blockchain();
+  blockchain.addBlock({ amount: 4 });
+  blockchain.addBlock({ amount: 10 });
+  blockchain.printChain();
+  console.log("Chain valid: " + blockchain.isChainValid());
+}
