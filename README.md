@@ -1,69 +1,32 @@
-# Blockchain Demo
+# ChainlinkCore
 
-A simple blockchain implementation in JavaScript using linked list data structure. This project demonstrates the core concepts of blockchain technology including block creation, hashing, and chain linking.
+ChainlinkCore is a small JavaScript console demo of how blocks are numbered, hashed, and linked. Each run builds a fresh chain in memory.
 
-## Features
+## Run the demo
 
-- **Block Creation**: Each block contains an index, timestamp, data, previous hash, and its own hash
-- **SHA-256 Hashing**: Cryptographic hashing ensures data integrity
-- **Linked Chain Structure**: Blocks are linked together using a linked list implementation
-- **Genesis Block**: Automatically creates the first block in the chain
+Install [Bun](https://bun.com/docs/installation). The demo was tested with Bun 1.4.5 and has no package dependencies. From the project directory, run `bun start` or `bun run index.js`.
 
-## Installation
-
-This project uses [Bun](https://bun.sh) - a fast all-in-one JavaScript runtime.
-
-```bash
-bun install
+```text
+Block 0: [64-character SHA-256 hash]
+Block 1: [64-character SHA-256 hash]
+Block 2: [64-character SHA-256 hash]
+Chain valid: true
 ```
 
-## Usage
+The hashes vary because the demo creates new timestamps each time.
 
-Run the blockchain demo:
+## How it works
 
-```bash
-bun run index.js
-```
+- The first block, called the genesis block, has index `0` and the predecessor value `"0"`. Each new block increments the index and stores the preceding block’s hash.
+- Each block stores a copy of its JSON data. SHA-256 hashes a JSON array containing the index, timestamp, previous hash, and data in that order.
+- `isChainValid()` walks the linked list and checks the indexes, previous hashes, recalculated hashes, and tail. This checks internal consistency. Someone who controls the entire chain can recalculate its hashes after changing it.
 
-Or use the npm script:
+## Tests
 
-```bash
-bun start
-```
-
-## How It Works
-
-The blockchain consists of two main classes:
-
-### Block Class
-Each block contains:
-- `index`: Position in the chain
-- `timestamp`: When the block was created
-- `data`: The actual data stored in the block
-- `previousHash`: Hash of the previous block (ensures chain integrity)
-- `hash`: SHA-256 hash of the current block's contents
-- `next`: Reference to the next block in the chain
-
-### Blockchain Class
-Manages the chain with methods to:
-- Create the genesis (first) block
-- Add new blocks to the chain
-- Print the entire chain
-
-## Example Output
-
-```
-Block 0: [genesis hash]
-Block 1: [block 1 hash]
-Block 2: [block 2 hash]
-```
-
-## Requirements
-
-- Bun runtime (v1.0+)
+Run `bun test`. The tests cover block numbering, hash inputs, broken links, changed data, invalid input, and the demo output. GitHub Actions runs the demo and tests.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md) file for details.
+This project is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for details.
 
 Copyright (c) 2025 Samrudhi B
